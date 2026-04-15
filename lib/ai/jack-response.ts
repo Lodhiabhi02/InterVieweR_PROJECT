@@ -1,6 +1,6 @@
-import { z } from 'zod';
-import { generateObject } from 'ai';
-import { google } from '@ai-sdk/google';
+import { z } from "zod";
+import { generateObject } from "ai";
+import { google } from "@ai-sdk/google";
 
 export const jackResponseSchema = z.object({
   messages: z.array(
@@ -9,21 +9,18 @@ export const jackResponseSchema = z.object({
       facialExpression: z
         .string()
         .describe(
-          "Facial expression to be used by the AI. Select from: smile, sad, angry, surprised, funnyFace, and default"
+          "Facial expression to be used by the AI. Select from: smile, sad, angry, surprised, funnyFace, and default",
         ),
-      animation: z
-        .string()
-        .describe(
-          `Animation to be used by the AI. Select from: Idle, TalkingOne, TalkingThree, SadIdle, 
-          Defeated, Angry, Surprised, DismissingGesture, and ThoughtfulHeadShake.`
-        ),
+      animation: z.string().describe(
+        `Animation to be used by the AI. Select from: Idle, TalkingOne, TalkingThree, SadIdle, 
+          Defeated, Angry, Surprised, DismissingGesture, and ThoughtfulHeadShake.`,
+      ),
       mermaid: z
         .string()
-        .describe(
-          `Mermaid Diagram if user has asked any roadmap.`
-        ).optional(),
-    })
-  )
+        .describe(`Mermaid Diagram if user has asked any roadmap.`)
+        .optional(),
+    }),
+  ),
 });
 
 export async function generateJackResponse(userMessage: string) {
@@ -39,12 +36,12 @@ export async function generateJackResponse(userMessage: string) {
 
   try {
     const { object: response } = await generateObject({
-      model: google('gemini-2.5-pro-exp-03-25', {
+      model: google("gemini-3-flash-preview", {
         structuredOutputs: false,
       }),
       schema: jackResponseSchema,
       prompt: `${systemInstruction}\n\nUser Message: ${userMessage}`,
-      maxTokens: 1000
+      maxTokens: 1000,
     });
 
     return response;
@@ -55,9 +52,9 @@ export async function generateJackResponse(userMessage: string) {
         {
           text: "I'm sorry, I couldn't process your request at the moment. Please try again later.",
           animation: "Idle",
-          facialExpression: "sad"
-        }
-      ]
+          facialExpression: "sad",
+        },
+      ],
     };
   }
 }

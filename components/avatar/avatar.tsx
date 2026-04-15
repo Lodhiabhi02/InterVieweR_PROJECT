@@ -10,14 +10,13 @@ import visemesMapping from "@/constants/avatar/visemes-mapping";
 import morphTargets from "@/constants/avatar/morph-targets";
 import facialExpressions from "@/constants/avatar/facial-expressions";
 
-
 // Add this interface near the top of the file
 
 export function Avatar(props) {
   const { nodes, materials, scene } = useGLTF("/models/avatar.glb");
   const { animations } = useGLTF("/models/animations.glb");
   const { message, onMessagePlayed } = useSpeech();
-  const [lipsync, setLipsync] = useState<Message['lipsync'] | undefined>();
+  const [lipsync, setLipsync] = useState<Message["lipsync"] | undefined>();
   const [setupMode, setSetupMode] = useState(false);
 
   useEffect(() => {
@@ -28,16 +27,30 @@ export function Avatar(props) {
     setAnimation(message.animation);
     setFacialExpression(message.facialExpression);
     setLipsync(message.lipsync);
-    const audio = new Audio("data:audio/mp3;base64," + message.audio);
-    audio.play();
-    setAudio(audio);
-    audio.onended = onMessagePlayed;
-  }, [message]);
 
+    // Only play audio if it exists and is not empty
+    if (message.audio && message.audio.trim()) {
+      try {
+        const audio = new Audio("data:audio/mp3;base64," + message.audio);
+        audio.play();
+        setAudio(audio);
+        audio.onended = onMessagePlayed;
+      } catch (error) {
+        console.error("Error playing audio:", error);
+        onMessagePlayed(); // Call onMessagePlayed to continue if audio fails
+      }
+    } else {
+      console.warn("No audio data available for message");
+      // Still trigger animation but skip audio
+      setTimeout(onMessagePlayed, 2000); // Fallback timeout
+    }
+  }, [message]);
 
   const group = useRef();
   const { actions, mixer } = useAnimations(animations, group);
-  const [animation, setAnimation] = useState(animations.find((a) => a.name === "Idle") ? "Idle" : animations[0].name);
+  const [animation, setAnimation] = useState(
+    animations.find((a) => a.name === "Idle") ? "Idle" : animations[0].name,
+  );
   useEffect(() => {
     if (actions[animation]) {
       actions[animation]
@@ -56,10 +69,17 @@ export function Avatar(props) {
     scene.traverse((child) => {
       if (child.isSkinnedMesh && child.morphTargetDictionary) {
         const index = child.morphTargetDictionary[target];
-        if (index === undefined || child.morphTargetInfluences[index] === undefined) {
+        if (
+          index === undefined ||
+          child.morphTargetInfluences[index] === undefined
+        ) {
           return;
         }
-        child.morphTargetInfluences[index] = THREE.MathUtils.lerp(child.morphTargetInfluences[index], value, speed);
+        child.morphTargetInfluences[index] = THREE.MathUtils.lerp(
+          child.morphTargetInfluences[index],
+          value,
+          speed,
+        );
       }
     });
   };
@@ -94,7 +114,10 @@ export function Avatar(props) {
       const currentAudioTime = audio.currentTime;
       for (let i = 0; i < lipsync.mouthCues.length; i++) {
         const mouthCue = lipsync.mouthCues[i];
-        if (currentAudioTime >= mouthCue.start && currentAudioTime <= mouthCue.end) {
+        if (
+          currentAudioTime >= mouthCue.start &&
+          currentAudioTime <= mouthCue.end
+        ) {
           appliedMorphTargets.push(visemesMapping[mouthCue.value]);
           lerpMorphTarget(visemesMapping[mouthCue.value], 1, 0.2);
           break;
@@ -131,7 +154,8 @@ export function Avatar(props) {
             if (key === "eyeBlinkLeft" || key === "eyeBlinkRight") {
               return;
             }
-            const value = node.morphTargetInfluences[node.morphTargetDictionary[key]];
+            const value =
+              node.morphTargetInfluences[node.morphTargetDictionary[key]];
             if (value > 0.01) {
               emotionValues[key] = value;
             }
@@ -157,20 +181,23 @@ export function Avatar(props) {
             },
           },
         };
-      })
-    )
+      }),
+    ),
   );
 
   useEffect(() => {
     let blinkTimeout;
     const nextBlink = () => {
-      blinkTimeout = setTimeout(() => {
-        setBlink(true);
-        setTimeout(() => {
-          setBlink(false);
-          nextBlink();
-        }, 200);
-      }, THREE.MathUtils.randInt(1000, 5000));
+      blinkTimeout = setTimeout(
+        () => {
+          setBlink(true);
+          setTimeout(() => {
+            setBlink(false);
+            nextBlink();
+          }, 200);
+        },
+        THREE.MathUtils.randInt(1000, 5000),
+      );
     };
     nextBlink();
     return () => clearTimeout(blinkTimeout);

@@ -1,7 +1,11 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { lipSync } from '@/lib/server-utils/lip-sync';
-import { generateAnalysisResponse, generateDSAResponse, generateSystemDesignResponse } from '@/lib/ai/response-generators';
-import { generateJackResponse } from '@/lib/ai/jack-response';
+import { NextRequest, NextResponse } from "next/server";
+import { lipSync } from "@/lib/server-utils/lip-sync";
+import {
+  generateAnalysisResponse,
+  generateDSAResponse,
+  generateSystemDesignResponse,
+} from "@/lib/ai/response-generators";
+import { generateJackResponse } from "@/lib/ai/jack-response";
 
 const defaultResponse = {
   messages: [
@@ -10,9 +14,9 @@ const defaultResponse = {
       animation: "Idle",
       facialExpression: "sad",
       audio: "", // Base64 encoded audio would go here
-      lipsync: { mouthCues: [] }
-    }
-  ]
+      lipsync: { mouthCues: [] },
+    },
+  ],
 };
 
 export async function POST(request: NextRequest) {
@@ -22,26 +26,23 @@ export async function POST(request: NextRequest) {
     console.log("Request Body:", body);
     const userMessage = body.message;
     const interactionType = body.type || "mentorship"; // Default to mentorship if no type provided
-    
+
     console.log("User Message:", userMessage);
     console.log("Interaction Type:", interactionType);
-    
-    console.log("Proceeding to AI model");
-    
 
-    
+    console.log("Proceeding to AI model");
+
     // Process with Gemini and Vercel AI SDK based on interaction type
     let aiResponse;
     try {
       if (interactionType === "system-design") {
         aiResponse = await generateSystemDesignResponse(userMessage);
-      } else if(interactionType=="analysis"){
-      aiResponse = await generateAnalysisResponse(userMessage); // Assuming you have a function for this in your ap
-      } else if(interactionType=="dsa"){
+      } else if (interactionType == "analysis") {
+        aiResponse = await generateAnalysisResponse(userMessage); // Assuming you have a function for this in your ap
+      } else if (interactionType == "dsa") {
         // Default to mentorship response
         aiResponse = await generateDSAResponse(userMessage);
-      }
-      else {
+      } else {
         // Default to mentorship response
         aiResponse = await generateJackResponse(userMessage);
       }
@@ -50,18 +51,27 @@ export async function POST(request: NextRequest) {
       console.error("Error with AI processing:", error);
       aiResponse = defaultResponse;
     }
-    
+
     // Generate lip sync data for the messages
-    const messagesWithLipSync = await lipSync({ messages: aiResponse.messages });
-    
+    let messagesWithLipSync;
+    try {
+      messagesWithLipSync = await lipSync({ messages: aiResponse.messages });
+    } catch (error) {
+      console.error("Error generating lip sync:", error);
+      // Return messages even if lip sync fails
+      messagesWithLipSync = aiResponse.messages;
+    }
+
     // Return the response
-    return NextResponse.json({ messages: messagesWithLipSync, interactionType });
+    return NextResponse.json({
+      messages: messagesWithLipSync,
+      interactionType,
+    });
   } catch (error) {
     console.error("Error in API route:", error);
-    return NextResponse.json({ messages: defaultResponse.messages }, { status: 500 });
+    return NextResponse.json(
+      { messages: defaultResponse.messages },
+      { status: 500 },
+    );
   }
 }
-
-
-
-  

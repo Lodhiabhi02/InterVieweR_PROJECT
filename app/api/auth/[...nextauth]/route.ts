@@ -1,7 +1,12 @@
-import NextAuth from "next-auth"
-import GithubProvider from "next-auth/providers/github"
-import GoogleProvider from "next-auth/providers/google"
-import CredentialsProvider from "next-auth/providers/credentials"
+import NextAuth from "next-auth";
+import GithubProvider from "next-auth/providers/github";
+import GoogleProvider from "next-auth/providers/google";
+import CredentialsProvider from "next-auth/providers/credentials";
+
+console.log(process.env.NEXTAUTH_SECRET);
+console.log(process.env.NEXTAUTH_URL);
+console.log(process.env.GOOGLE_CLIENT_ID);
+console.log(process.env.GOOGLE_CLIENT_SECRET);
 
 const handler = NextAuth({
   providers: [
@@ -17,37 +22,40 @@ const handler = NextAuth({
       name: "Credentials",
       credentials: {
         email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" }
+        password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
         // Add your own logic here to validate credentials
         // This is just a placeholder example
-        if (credentials?.email === "user@example.com" && credentials?.password === "password") {
-          return { id: "1", name: "User", email: "user@example.com" }
+        if (
+          credentials?.email === "user@example.com" &&
+          credentials?.password === "password"
+        ) {
+          return { id: "1", name: "User", email: "user@example.com" };
         }
-        return null
-      }
+        return null;
+      },
     }),
   ],
   pages: {
-    signIn: '/auth/signin',
-    // signOut: '/auth/signout',
-    // error: '/auth/error',
-    // verifyRequest: '/auth/verify-request',
-    // newUser: '/auth/new-user'
+    signIn: "/auth/signin",
+    signOut: "/auth/signout",
+    error: "/auth/error",
+    verifyRequest: "/auth/verify-request",
+    newUser: "/auth/new-user",
   },
   callbacks: {
-    async session({ session, token }) {
-      return session
+    async session({ session }) {
+      return session;
     },
     async jwt({ token, user }) {
       if (user) {
-        token.id = user.id
+        token.id = user.id;
       }
-      return token
-    }
+      return token;
+    },
   },
   secret: process.env.NEXTAUTH_SECRET,
-})
+});
 
-export { handler as GET, handler as POST }
+export { handler as GET, handler as POST };
